@@ -2,20 +2,63 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ISBN Scan</title>
-  <meta name="description" content="Aponte a câmera do seu smartphone para o ISBN de um livro para pesquisar ele na internet">
-  <link rel="icon" href="logo.png" type="image/png">
-
-  <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ISBN Scan - Leitor de Código de Barras ISBN para Livros</title>
+  <meta name="description" content="Aponte a câmera do seu smartphone para o código de barras ISBN de um livro ou digite o número para pesquisar na internet.">
+  <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#3498db">
+  <link rel="canonical" href="https://isbnscan.pages.dev/">
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="logo.png">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="ISBN Scan">
+  <meta property="og:title" content="ISBN Scan - Leitor de Código de Barras ISBN para Livros">
+  <meta property="og:description" content="Escaneie o código de barras ISBN de livros com a câmera do celular ou digite o código para buscar.">
+  <meta property="og:url" content="https://isbnscan.pages.dev/">
+  <meta property="og:image" content="https://isbnscan.pages.dev/logo.png">
+  <meta property="og:image:alt" content="Logotipo do ISBN Scan">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ISBN Scan - Leitor de ISBN">
+  <meta name="twitter:description" content="Escaneie o ISBN de um livro com a câmera do seu smartphone para pesquisar na internet.">
+  <meta name="twitter:image" content="https://isbnscan.pages.dev/logo.png">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://isbnscan.pages.dev/#website",
+        "name": "ISBN Scan",
+        "url": "https://isbnscan.pages.dev/",
+        "description": "Aponte a câmera do seu smartphone para o ISBN de um livro para pesquisar ele na internet.",
+        "inLanguage": "pt-BR"
+      },
+      {
+        "@type": "WebApplication",
+        "name": "ISBN Scan",
+        "url": "https://isbnscan.pages.dev/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true
+      }
+    ]
+  }
+  </script>
 
   <script src="https://unpkg.com/@zxing/library@latest"></script>
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -25,6 +68,7 @@
       --bg-color: #f4f4f9;
       --card-bg: #ffffff;
       --text-color: #333333;
+      --muted-color: #5c636a;
       --input-border: #cccccc;
       --accent-color: #3498db;
       --success-color: #2ecc71;
@@ -36,6 +80,7 @@
         --bg-color: #121212;
         --card-bg: #1e1e1e;
         --text-color: #e0e0e0;
+        --muted-color: #a0a8b0;
         --input-border: #444444;
         --accent-color: #4facfe;
       }
@@ -52,6 +97,14 @@
       min-height: 100vh;
       width: 100%;
       overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    main {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     .container {
@@ -71,6 +124,18 @@
       object-fit: contain;
       margin-bottom: 5px;
       border-radius: 10px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     #scanner-container {
@@ -149,8 +214,23 @@
       border: 1px solid var(--danger-color);
     }
 
-    h2 { margin: 5px 0; font-size: 1.3rem; }
+    h1 { margin: 5px 0; font-size: 1.4rem; }
     p { font-size: 0.9rem; margin-bottom: 10px; }
+
+    .info-section {
+      max-width: 500px;
+      width: 100%;
+      margin-top: 20px;
+      padding: 0 6px;
+      color: var(--muted-color);
+      font-size: 0.88rem;
+    }
+
+    .info-section h2 {
+      font-size: 1rem;
+      color: var(--text-color);
+      margin-bottom: 6px;
+    }
 
     .rodape {
       display: flex;
@@ -187,41 +267,50 @@
 </head>
 <body>
 
-<div class="container">
-  <img src="logo.png" alt="Logo ISBN" class="brand-logo">
-  <h2>ISBN Scan</h2>
+<main>
+  <div class="container">
+    <img src="logo.png" alt="ISBN Scan" class="brand-logo" width="60" height="60">
+    <h1>ISBN Scan</h1>
+    <p>Aponte a câmera para o código de barras ISBN do livro ou digite o número.</p>
 
-  <div id="timeout-msg">
-    <p style="color: var(--danger-color); font-weight: bold; margin-bottom: 5px;">Não foi possível escanear...</p>
-    <p>Digite ou tente escanear novamente.</p>
+    <div id="timeout-msg">
+      <p style="color: var(--danger-color); font-weight: bold; margin-bottom: 5px;">Não foi possível escanear...</p>
+      <p>Digite ou tente escanear novamente.</p>
+    </div>
+
+    <form id="searchForm" onsubmit="handleManualSearch(event)">
+      <label for="searchInput" class="sr-only">Código ISBN do livro</label>
+      <input type="text" id="searchInput"
+             placeholder="Aguardando leitura..."
+             inputmode="numeric"
+             pattern="[0-9]*"
+             oninput="showSearchButton()">
+
+      <button type="button" class="btn-scan" id="btnStart" onclick="startScanning()">Escanear Código</button>
+      <button type="submit" class="btn-search" id="btnSearch">Pesquisar Código Digitado</button>
+      <button type="button" class="btn-stop" id="btnStop" onclick="stopScanning()" style="display:none;">Cancelar Câmera</button>
+    </form>
+
+    <div id="scanner-container">
+      <div class="laser"></div>
+      <video id="video"></video>
+    </div>
+
+    <footer class="rodape">
+      <a href="https://github.com/andguerreiro/isbn" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+        </svg>
+        Código aberto no GitHub
+      </a>
+    </footer>
   </div>
 
-  <form id="searchForm" onsubmit="handleManualSearch(event)">
-    <input type="text" id="searchInput"
-           placeholder="Aguardando leitura..."
-           inputmode="numeric"
-           pattern="[0-9]*"
-           oninput="showSearchButton()">
-
-    <button type="button" class="btn-scan" id="btnStart" onclick="startScanning()">Escanear Código</button>
-    <button type="submit" class="btn-search" id="btnSearch">Pesquisar Código Digitado</button>
-    <button type="button" class="btn-stop" id="btnStop" onclick="stopScanning()" style="display:none;">Cancelar Câmera</button>
-  </form>
-
-  <div id="scanner-container">
-    <div class="laser"></div>
-    <video id="video"></video>
-  </div>
-
-  <div class="rodape">
-    <a href="https://github.com/andguerreiro/isbn" target="_blank" rel="noopener noreferrer">
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-      </svg>
-      Código aberto no GitHub
-    </a>
-  </div>
-</div>
+  <section class="info-section" aria-labelledby="sobre-isbnscan">
+    <h2 id="sobre-isbnscan">Como funciona o ISBN Scan</h2>
+    <p>O ISBN Scan lê códigos de barras de livros (ISBN-10 e ISBN-13) diretamente pela câmera do navegador e abre a pesquisa do código na web, sem precisar instalar aplicativos.</p>
+  </section>
+</main>
 
 <script>
   // Registro do Service Worker para PWA
