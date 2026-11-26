@@ -2,7 +2,7 @@
 
 Aponte a câmera do seu smartphone para o ISBN de um livro para pesquisar ele na internet.
 
-Acesse via: [isbnscan.pages.dev](https://isbnscan.pages.dev/)
+Acesse via: [https://isbnscan.pages.dev](https://isbnscan.pages.dev/)
 
 ## 🛠️ Tecnologias e Créditos
 
